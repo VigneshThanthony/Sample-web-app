@@ -2,7 +2,8 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = 'vigneshdockerhub/sample-webapp'
+        DOCKER_IMAGE = "vignesh1773/sample-webapp"
+        DOCKERHUB_CREDENTIALS = "dockerhub-creds" // Jenkins credential ID
     }
 
     stages {
@@ -15,7 +16,7 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 script {
-                    docker.build(DOCKER_IMAGE)
+                    sh 'docker build -t $DOCKER_IMAGE .'
                 }
             }
         }
@@ -23,8 +24,8 @@ pipeline {
         stage('Push to DockerHub') {
             steps {
                 script {
-                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds-id') {
-                        docker.image(DOCKER_IMAGE).push()
+                    docker.withRegistry('https://index.docker.io/v1/', DOCKERHUB_CREDENTIALS) {
+                        sh 'docker push $DOCKER_IMAGE'
                     }
                 }
             }
@@ -32,16 +33,14 @@ pipeline {
 
         stage('Deploy to EC2') {
             steps {
-                script {
-                    sh '''
-                    echo "Deploying to EC2..."
-                    ssh -o StrictHostKeyChecking=no -i /path/to/your-key.pem ec2-user@<EC2_PUBLIC_IP> << EOF
-                      docker pull vigneshdockerhub/sample-webapp
-                      docker stop sample-webapp || true
-                      docker rm sample-webapp || true
-                      docker run -d -p 80:80 --name sample-webapp vigneshdockerhub/sample-webapp
-                    EOF
-                    '''
+                sshagent(credentials: ['ec2-ssh-key']) {
+                    sh """
+                    ssh -o StrictHostKeyChecking=no ec2-user@65.0.24.241 '
+                        docker rm -f sample-web-app || true &&
+                        docker pull $DOCKER_IMAGE &&
+                        docker run -d -p 80:80 --name sample-web-app $DOCKER_IMAGE
+                    '
+                    """
                 }
             }
         }
