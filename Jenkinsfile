@@ -2,40 +2,66 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = 'your-dockerhub-username/sample-webapp'
+        DOCKER_IMAGE = 'vignesh1773/sample-webapp'
     }
 
     stages {
         stage('Clone Repository') {
             steps {
-                git credentialsId: 'github-token', url: 'https://github.com/your-github-username/sample-webapp.git'
+                git credentialsId: 'github-token-id', url: 'https://github.com/VigneshThanthony/sample-webapp.git'
             }
         }
 
         stage('Build Docker Image') {
             steps {
                 script {
+                    // Build the Docker image using the repository content
                     docker.build(DOCKER_IMAGE)
                 }
             }
         }
 
-        stage('Push to DockerHub') {
+           stage('Push to DockerHub') {
             steps {
                 script {
-                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials') {
+                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds-id') {
                         docker.image(DOCKER_IMAGE).push()
                     }
                 }
             }
         }
 
-        stage('Deploy to EC2') {
-            steps {
-                // Add deployment script here
-                echo "Deploying to EC2..."
-                // For example, you can SSH into your EC2 and run Docker commands to pull and run the image
+        stage('Build Docker Image') {
+    steps {
+        script {
+            docker.build("vigneshdockerhub/sample-webapp") // Build the Docker image
+        }
+    }
+}
+
+stage('Push to DockerHub') {
+    steps {
+        script {
+            docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds-id') {
+                docker.image("vigneshdockerhub/sample-webapp").push() // Push to DockerHub
             }
         }
     }
 }
+
+stage('Deploy to EC2') {
+    steps {
+        script {
+            // SSH into EC2 instance and deploy
+            sh """
+                ssh -o StrictHostKeyChecking=no -i /home/user/.ssh/Sample-Webapp-key.pem ec2-user@65.0.24.241 << EOF
+                docker pull vigneshdockerhub/sample-webapp  // Pull the image from DockerHub
+                docker run -d -p 80:80 vigneshdockerhub/sample-webapp  // Run the container
+                EOF
+            """
+        }
+    }
+}
+
+
+
