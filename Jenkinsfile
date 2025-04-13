@@ -2,26 +2,25 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = 'vignesh1773/sample-webapp'
+        DOCKER_IMAGE = 'vigneshdockerhub/sample-webapp'
     }
 
     stages {
         stage('Clone Repository') {
             steps {
-                git credentialsId: 'github-token-id', url: 'https://github.com/VigneshThanthony/sample-webapp.git'
+                git credentialsId: 'github-token-id', url: 'https://github.com/VigneshThanthony/Sample-web-app.git'
             }
         }
 
         stage('Build Docker Image') {
             steps {
                 script {
-                    // Build the Docker image using the repository content
                     docker.build(DOCKER_IMAGE)
                 }
             }
         }
 
-           stage('Push to DockerHub') {
+        stage('Push to DockerHub') {
             steps {
                 script {
                     docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds-id') {
@@ -31,37 +30,20 @@ pipeline {
             }
         }
 
-        stage('Build Docker Image') {
-    steps {
-        script {
-            docker.build("vigneshdockerhub/sample-webapp") // Build the Docker image
-        }
-    }
-}
-
-stage('Push to DockerHub') {
-    steps {
-        script {
-            docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds-id') {
-                docker.image("vigneshdockerhub/sample-webapp").push() // Push to DockerHub
+        stage('Deploy to EC2') {
+            steps {
+                script {
+                    sh '''
+                    echo "Deploying to EC2..."
+                    ssh -o StrictHostKeyChecking=no -i /path/to/your-key.pem ec2-user@<EC2_PUBLIC_IP> << EOF
+                      docker pull vigneshdockerhub/sample-webapp
+                      docker stop sample-webapp || true
+                      docker rm sample-webapp || true
+                      docker run -d -p 80:80 --name sample-webapp vigneshdockerhub/sample-webapp
+                    EOF
+                    '''
+                }
             }
         }
     }
 }
-
-stage('Deploy to EC2') {
-    steps {
-        script {
-            // SSH into EC2 instance and deploy
-            sh """
-                ssh -o StrictHostKeyChecking=no -i /home/user/.ssh/Sample-Webapp-key.pem ec2-user@65.0.24.241 << EOF
-                docker pull vigneshdockerhub/sample-webapp  // Pull the image from DockerHub
-                docker run -d -p 80:80 vigneshdockerhub/sample-webapp  // Run the container
-                EOF
-            """
-        }
-    }
-}
-
-
-
