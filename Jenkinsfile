@@ -34,14 +34,14 @@ pipeline {
             steps {
                 echo 'Deploying to EC2...'
                 sshagent(['ec2-ssh-key']) {
-                    sh '''
-                        ssh -o StrictHostKeyChecking=no ec2-user@65.0.24.241
-                        docker pull vignesh1773/sample-webapp:latest
-                        docker stop sample-webapp || true
-                        docker rm sample-webapp || true
-                        docker run -d --name sample-webapp -p 80:3000 vignesh1773/sample-webapp:latest
-                        
-                    
+                    sh '''#!/bin/bash
+                    ssh -o StrictHostKeyChecking=no ec2-user@65.0.24.241 << 'EOF'
+                    docker pull vignesh1773/sample-webapp:latest
+                    docker stop sample-webapp || true
+                    docker rm sample-webapp || true
+                    docker run -d --name sample-webapp -p 80:3000 vignesh1773/sample-webapp:latest
+                    EOF
+                    '''
                 }
             }
         }
