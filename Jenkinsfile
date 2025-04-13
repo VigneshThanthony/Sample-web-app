@@ -2,8 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = "vignesh1773/sample-webapp"
-        DOCKERHUB_CREDENTIALS = "dockerhub-creds" // Jenkins credential ID
+        DOCKER_IMAGE = 'vignesh1773/sample-webapp'
     }
 
     stages {
@@ -16,7 +15,7 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 script {
-                    sh 'docker build -t $DOCKER_IMAGE .'
+                    docker.build(DOCKER_IMAGE)
                 }
             }
         }
@@ -24,8 +23,8 @@ pipeline {
         stage('Push to DockerHub') {
             steps {
                 script {
-                    docker.withRegistry('https://index.docker.io/v1/', DOCKERHUB_CREDENTIALS) {
-                        sh 'docker push $DOCKER_IMAGE'
+                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials') {
+                        docker.image(DOCKER_IMAGE).push()
                     }
                 }
             }
@@ -33,15 +32,9 @@ pipeline {
 
         stage('Deploy to EC2') {
             steps {
-                sshagent(credentials: ['ec2-ssh-key']) {
-                    sh """
-                    ssh -o StrictHostKeyChecking=no ec2-user@65.0.24.241 '
-                        docker rm -f sample-web-app || true &&
-                        docker pull $DOCKER_IMAGE &&
-                        docker run -d -p 80:80 --name sample-web-app $DOCKER_IMAGE
-                    '
-                    """
-                }
+                // Add deployment script here
+                echo "Deploying to EC2..."
+                // For example, you can SSH into your EC2 and run Docker commands to pull and run the image
             }
         }
     }
