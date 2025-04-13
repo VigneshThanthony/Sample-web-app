@@ -3,7 +3,7 @@ const app = express();
 const port = 3000;
 
 app.get('/', (req, res) => {
-  res.send('Hello World! This is a Dockerized app.');
+  res.send('Hello World! This is a Dockerized app with automation.');
 });
 
 app.listen(port, () => {
